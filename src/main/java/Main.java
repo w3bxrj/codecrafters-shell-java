@@ -17,6 +17,15 @@ public class Main {
             
             else if(cmd.startsWith("echo"))
                 System.out.println(cmd.substring(5 ));
+
+            else if(cmd.startsWith("type"))
+            {
+                if(cmd.substring(5).equals("exit") || cmd.substring(5).equals("echo"))
+                    System.out.println(cmd.substring(5) + " is a shell builtin");
+                else
+                    System.out.println(cmd.substring(5) + ": not found");
+            }
+                
             else
                 System.out.println(cmd + ": command not found");
 
