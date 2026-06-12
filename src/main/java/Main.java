@@ -12,8 +12,11 @@ public class Main {
 
             String cmd = sc.nextLine();
             
+            if(cmd.equals("exit"))
+                break;
+        
             System.out.println(cmd + ": command not found");
-            
+
         }
     }
 }
