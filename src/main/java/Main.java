@@ -1,14 +1,17 @@
 import java.util.Scanner;
+import java.util.Set;
 
 public class Main {
     public static void main(String[] args) throws Exception {
+
+        Scanner sc = new Scanner(System.in);
+
+        Set<String> builtins = Set.of("exit","echo", "type");
 
         while(true)
         {
 
             System.out.print("$ ");
-
-            Scanner sc = new Scanner(System.in);
 
             String cmd = sc.nextLine();
             
@@ -20,15 +23,20 @@ public class Main {
 
             else if(cmd.startsWith("type"))
             {
-                if(cmd.substring(5).equals("exit") || cmd.substring(5).equals("echo") || cmd.substring(5).equals("type"))
-                    System.out.println(cmd.substring(5) + " is a shell builtin");
-                else
-                    System.out.println(cmd.substring(5) + ": not found");
+                String arg = cmd.substring(5);
+
+                if (builtins.contains(arg))
+                    System.out.println(arg + " is a shell builtin");
+                else 
+                    System.out.println(arg + ": not found");
+                
             }
                 
             else
                 System.out.println(cmd + ": command not found");
 
         }
+
+        sc.close();
     }
 }
