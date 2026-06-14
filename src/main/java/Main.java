@@ -1,5 +1,4 @@
 import java.io.File;
-import java.util.Arrays;
 import java.util.Scanner;
 import java.util.Set;
 
@@ -77,9 +76,12 @@ public class Main {
 
                 if(executable != null)
                 {
-                    ProcessBuilder pb = new ProcessBuilder(Arrays.asList(parts));
+                    ProcessBuilder pb = new ProcessBuilder();
 
-                    pb.command().set(0, executable.getAbsolutePath());
+                    pb.command(executable.getAbsolutePath());
+
+                    for(int i = 1; i < parts.length; i++)
+                        pb.command().add(parts[i]);
 
                     pb.inheritIO();
 
@@ -88,7 +90,7 @@ public class Main {
                     process.waitFor();
                 }
                 else 
-                    System.out.println(cmd + ": command not found");
+                    System.out.println(command + ": command not found");
 
             }
 
