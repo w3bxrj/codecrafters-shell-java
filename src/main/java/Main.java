@@ -81,7 +81,7 @@ public class Main {
                 if(!target.isAbsolute())
                     target = new File(currentDir,arg);
 
-                target = target.getAbsoluteFile();
+                target = target.toPath().normalize().toAbsolutePath().toFile();
 
                 if(target.exists() && target.isDirectory())
                     currentDir = target;
