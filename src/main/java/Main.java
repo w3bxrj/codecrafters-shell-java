@@ -76,10 +76,22 @@ public class Main {
             {
                 String arg = cmd.substring(3).trim();
 
-                File target = new File(arg);
+                File target;
 
-                if(!target.isAbsolute())
-                    target = new File(currentDir,arg);
+                if(arg.equals("~"))
+                {
+                    String HOME = System.getenv("HOME");
+
+                    target = HOME != null ? new File(HOME) : new File("null");
+                }
+                else
+                {
+                    target = new File(arg);
+
+                    if(!target.isAbsolute())
+                        target = new File(currentDir,arg);
+
+                }
 
                 target = target.toPath().normalize().toAbsolutePath().toFile();
 
