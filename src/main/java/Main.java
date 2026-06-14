@@ -76,7 +76,12 @@ public class Main {
             {
                 String arg = cmd.substring(3).trim();
 
-                File target = new File(currentDir,arg).getAbsoluteFile();
+                File target = new File(arg);
+
+                if(!target.isAbsolute())
+                    target = new File(currentDir,arg);
+
+                target = target.getAbsoluteFile();
 
                 if(target.exists() && target.isDirectory())
                     currentDir = target;
