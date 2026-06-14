@@ -1,8 +1,31 @@
 import java.io.File;
+import java.lang.reflect.Array;
 import java.util.Scanner;
 import java.util.Set;
 
 public class Main {
+    
+    private static File findExecutable(String command) {
+
+    String path = System.getenv("PATH");
+
+    if(path == null)
+        return null;
+
+    String[] dirs = path.split(File.pathSeparator);
+
+    for (String dir : dirs) 
+    {
+        File file = new File(dir, command);
+
+        if (file.exists() && file.canExecute())
+            return file;
+        
+    }
+
+    return null;
+
+}
     public static void main(String[] args) throws Exception {
 
         Scanner sc = new Scanner(System.in);
@@ -22,6 +45,9 @@ public class Main {
             else if(cmd.startsWith("echo "))
                 System.out.println(cmd.substring(5 ));
 
+            else if(cmd.startsWith("echo"))
+                System.out.println();
+
             else if(cmd.startsWith("type "))
             {
                 String arg = cmd.substring(5);
@@ -30,32 +56,41 @@ public class Main {
                     System.out.println(arg + " is a shell builtin");
                 else 
                 {
-                    String path = System.getenv("PATH");
+                    File executable = findExecutable(arg);
 
-                    String[] dirs = path.split(File.pathSeparator);
-
-                    boolean found = false;
-
-                    for(String dir : dirs)
-                    {
-                        File file = new File(dir, arg);
-
-                        if(file.exists() && file.canExecute())
-                        {
-                            System.out.println(arg + " is " + file.getAbsolutePath());
-                            found = true;
-                            break;
-                        }
-                    }
-
-                    if(!found)
+                    if(executable != null)
+                        System.out.println(arg + " is " + executable.getAbsolutePath());
+                    else 
                         System.out.println(arg + ": not found");
+
                 }
                 
             }
                 
             else
-                System.out.println(cmd + ": command not found");
+            {
+                String[] parts = cmd.split("\\s+");
+
+                String command = parts[0];
+
+                File executable = findExecutable(command);
+
+                if(executable != null)
+                {
+                    ProcessBuilder pb = new ProcessBuilder(Array.asList(parts));
+
+                    pb.command().set(0, executable.getAbsolutePath());
+
+                    pb.inheritIO();
+
+                    Process process = pb.start();
+
+                    process.waitFor();
+                }
+                else 
+                    System.out.println(cmd + ": command not found");
+
+            }
 
         }
 
