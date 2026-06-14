@@ -30,7 +30,9 @@ public class Main {
 
         Scanner sc = new Scanner(System.in);
 
-        Set<String> builtins = Set.of("exit","echo", "type", "pwd");
+        Set<String> builtins = Set.of("exit","echo", "type", "pwd","cd");
+
+        File currentDir = new File(System.getProperty("user.dir")).getAbsoluteFile();
 
         while(true)
         {
@@ -68,7 +70,19 @@ public class Main {
             }
 
             else if(cmd.equals("pwd"))
-                System.out.println(System.getProperty("user.dir"));
+                System.out.println(currentDir.getAbsolutePath());
+
+            else if(cmd.startsWith("cd "))
+            {
+                String arg = cmd.substring(3).trim();
+
+                File target = new File(arg);
+
+                if(target.isAbsolute() && target.exists() && target.isDirectory())
+                    currentDir = target.getAbsoluteFile();
+                else 
+                    System.out.println("cd: " + arg + ": No such file or directory");
+            }
                 
             else
             {
@@ -82,7 +96,7 @@ public class Main {
                 {
                     ProcessBuilder pb = new ProcessBuilder(Arrays.asList(parts));
 
-                    // pb.command().set(0, executable.getAbsolutePath());
+                    pb.directory(currentDir);
 
                     pb.inheritIO();
 
