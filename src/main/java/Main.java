@@ -76,7 +76,7 @@ public class Main {
 
                 if(executable != null)
                 {
-                    ProcessBuilder pb = new ProcessBuilder();
+                    ProcessBuilder pb = new ProcessBuilder(parts);
 
                     pb.command(executable.getAbsolutePath());
 
