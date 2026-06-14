@@ -1,5 +1,5 @@
 import java.io.File;
-import java.lang.reflect.Array;
+import java.util.Arrays;
 import java.util.Scanner;
 import java.util.Set;
 
@@ -77,7 +77,7 @@ public class Main {
 
                 if(executable != null)
                 {
-                    ProcessBuilder pb = new ProcessBuilder(Array.asList(parts));
+                    ProcessBuilder pb = new ProcessBuilder(Arrays.asList(parts));
 
                     pb.command().set(0, executable.getAbsolutePath());
 
