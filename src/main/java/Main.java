@@ -30,7 +30,7 @@ public class Main {
 
         Scanner sc = new Scanner(System.in);
 
-        Set<String> builtins = Set.of("exit","echo", "type");
+        Set<String> builtins = Set.of("exit","echo", "type", "pwd");
 
         while(true)
         {
@@ -66,6 +66,9 @@ public class Main {
                 }
                 
             }
+
+            else if(cmd.equals("pwd"))
+                System.out.println(System.getProperty("user.dir"));
                 
             else
             {
