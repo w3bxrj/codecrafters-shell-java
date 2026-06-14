@@ -79,7 +79,7 @@ public class Main {
                 {
                     ProcessBuilder pb = new ProcessBuilder(Arrays.asList(parts));
 
-                    pb.command().set(0, executable.getAbsolutePath());
+                    // pb.command().set(0, executable.getAbsolutePath());
 
                     pb.inheritIO();
 
@@ -88,7 +88,7 @@ public class Main {
                     process.waitFor();
                 }
                 else 
-                    System.out.println(cmd + ": command not found");
+                    System.out.println(command + ": command not found");
 
             }
 
