@@ -208,7 +208,8 @@ public class Main {
                 "echo",
                 "type",
                 "pwd",
-                "cd"
+                "cd",
+                "jobs"
         );
 
         File currentDir
@@ -371,7 +372,12 @@ public class Main {
                         System.out.println(output);
                     }
                 }
-            } else {
+            } 
+            else if(command.equals("jobs"))
+            {
+                
+            }
+            else {
                 File executable
                         = findExecutable(command);
 
