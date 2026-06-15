@@ -1,5 +1,7 @@
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -32,13 +34,8 @@ public class Main {
                 tokenStarted = true;
                 escaping = false;
             } else if (ch == '\\' && !inSingleQuotes) {
-                if (inDoubleQuotes) {
-                    escaping = true;
-                    tokenStarted = true;
-                } else {
-                    escaping = true;
-                    tokenStarted = true;
-                }
+                escaping = true;
+                tokenStarted = true;
             } else if (ch == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
                 tokenStarted = true;
@@ -50,6 +47,23 @@ public class Main {
                     args.add(current.toString());
                     current.setLength(0);
                     tokenStarted = false;
+                }
+            } else if (ch == '>' && !inSingleQuotes && !inDoubleQuotes) {
+                if (tokenStarted) {
+                    args.add(current.toString());
+                    current.setLength(0);
+                    tokenStarted = false;
+                }
+
+                if (i > 0 && input.charAt(i - 1) == '1') {
+                    if (!args.isEmpty() && args.get(args.size() - 1).equals("1")) {
+                        args.remove(args.size() - 1);
+                        args.add("1>");
+                    } else {
+                        args.add("1>");
+                    }
+                } else {
+                    args.add(">");
                 }
             } else {
                 current.append(ch);
@@ -89,6 +103,16 @@ public class Main {
         return null;
     }
 
+    private static int findRedirectIndex(List<String> parts) {
+        for (int i = 0; i < parts.size(); i++) {
+            if (parts.get(i).equals(">") || parts.get(i).equals("1>")) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
         Set<String> builtins = Set.of("exit", "echo", "type", "pwd", "cd");
@@ -104,67 +128,132 @@ public class Main {
                 continue;
             }
 
+            int redirectIndex = findRedirectIndex(parts);
+            String outputFile = null;
+
+            if (redirectIndex != -1) {
+                if (redirectIndex + 1 >= parts.size()) {
+                    continue;
+                }
+
+                outputFile = parts.get(redirectIndex + 1);
+                parts = new ArrayList<>(parts.subList(0, redirectIndex));
+            }
+
+            if (parts.isEmpty()) {
+                continue;
+            }
+
             String command = parts.get(0);
 
-            if (command.equals("exit")) {
-                break;
-            } else if (command.equals("echo")) {
-                System.out.println(String.join(" ", parts.subList(1, parts.size())));
-            } else if (command.equals("type")) {
-                if (parts.size() < 2) {
-                    System.out.println("type: not found");
-                } else {
-                    String arg = parts.get(1);
+            PrintWriter fileWriter = null;
+            if (outputFile != null) {
+                fileWriter = new PrintWriter(new FileOutputStream(outputFile, false));
+            }
 
-                    if (builtins.contains(arg)) {
-                        System.out.println(arg + " is a shell builtin");
+            try {
+                if (command.equals("exit")) {
+                    break;
+                } else if (command.equals("echo")) {
+                    String output = String.join(" ", parts.subList(1, parts.size()));
+                    if (fileWriter != null) {
+                        fileWriter.println(output);
                     } else {
-                        File executable = findExecutable(arg);
-
-                        if (executable != null) {
-                            System.out.println(arg + " is " + executable.getAbsolutePath());
+                        System.out.println(output);
+                    }
+                } else if (command.equals("type")) {
+                    if (parts.size() < 2) {
+                        String output = "type: not found";
+                        if (fileWriter != null) {
+                            fileWriter.println(output);
                         } else {
-                            System.out.println(arg + ": not found");
+                            System.out.println(output);
+                        }
+                    } else {
+                        String arg = parts.get(1);
+                        String output;
+
+                        if (builtins.contains(arg)) {
+                            output = arg + " is a shell builtin";
+                        } else {
+                            File executable = findExecutable(arg);
+
+                            if (executable != null) {
+                                output = arg + " is " + executable.getAbsolutePath();
+                            } else {
+                                output = arg + ": not found";
+                            }
+                        }
+
+                        if (fileWriter != null) {
+                            fileWriter.println(output);
+                        } else {
+                            System.out.println(output);
+                        }
+                    }
+                } else if (command.equals("pwd")) {
+                    String output = currentDir.getAbsolutePath();
+                    if (fileWriter != null) {
+                        fileWriter.println(output);
+                    } else {
+                        System.out.println(output);
+                    }
+                } else if (command.equals("cd")) {
+                    String arg = parts.size() > 1 ? parts.get(1) : "";
+
+                    File target;
+
+                    if (arg.equals("~")) {
+                        String home = System.getenv("HOME");
+                        target = home != null ? new File(home) : new File("null");
+                    } else {
+                        target = new File(arg);
+
+                        if (!target.isAbsolute()) {
+                            target = new File(currentDir, arg);
+                        }
+                    }
+
+                    target = target.toPath().normalize().toAbsolutePath().toFile();
+
+                    if (target.exists() && target.isDirectory()) {
+                        currentDir = target;
+                    } else {
+                        String output = "cd: " + arg + ": No such file or directory";
+                        if (fileWriter != null) {
+                            fileWriter.println(output);
+                        } else {
+                            System.out.println(output);
+                        }
+                    }
+                } else {
+                    File executable = findExecutable(command);
+
+                    if (executable != null) {
+                        ProcessBuilder pb = new ProcessBuilder(parts);
+                        pb.directory(currentDir);
+
+                        if (fileWriter != null) {
+                            pb.redirectOutput(ProcessBuilder.Redirect.to(new File(outputFile)));
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        } else {
+                            pb.inheritIO();
+                        }
+
+                        Process process = pb.start();
+                        process.waitFor();
+                    } else {
+                        String output = command + ": command not found";
+                        if (fileWriter != null) {
+                            fileWriter.println(output);
+                        } else {
+                            System.out.println(output);
                         }
                     }
                 }
-            } else if (command.equals("pwd")) {
-                System.out.println(currentDir.getAbsolutePath());
-            } else if (command.equals("cd")) {
-                String arg = parts.size() > 1 ? parts.get(1) : "";
-
-                File target;
-
-                if (arg.equals("~")) {
-                    String home = System.getenv("HOME");
-                    target = home != null ? new File(home) : new File("null");
-                } else {
-                    target = new File(arg);
-
-                    if (!target.isAbsolute()) {
-                        target = new File(currentDir, arg);
-                    }
-                }
-
-                target = target.toPath().normalize().toAbsolutePath().toFile();
-
-                if (target.exists() && target.isDirectory()) {
-                    currentDir = target;
-                } else {
-                    System.out.println("cd: " + arg + ": No such file or directory");
-                }
-            } else {
-                File executable = findExecutable(command);
-
-                if (executable != null) {
-                    ProcessBuilder pb = new ProcessBuilder(parts);
-                    pb.directory(currentDir);
-                    pb.inheritIO();
-
-                    Process process = pb.start();
-                    process.waitFor();
-                } else {
-                    System.out.println(command + ": command not found");
+            } finally {
+                if (fileWriter != null) {
+                    fileWriter.close();
                 }
             }
         }
