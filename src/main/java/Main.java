@@ -176,11 +176,6 @@ public class Main {
         }
     }
 
-    private static void createEmptyFile(String fileName, boolean append) throws Exception {
-        try (FileOutputStream ignored = new FileOutputStream(fileName, append)) {
-        }
-    }
-
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
         Set<String> builtins = Set.of("exit", "echo", "type", "pwd", "cd");
@@ -277,7 +272,6 @@ public class Main {
                 } else {
                     String output = "cd: " + arg + ": No such file or directory";
                     if (redirectInfo.stderrFile != null) {
-                        createEmptyFile(redirectInfo.stderrFile, redirectInfo.stderrAppend);
                         writeLineToFile(redirectInfo.stderrFile, output, redirectInfo.stderrAppend);
                     } else {
                         System.out.println(output);
