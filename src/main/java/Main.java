@@ -15,12 +15,14 @@ public class Main {
         String stdoutFile;
         boolean stdoutAppend;
         String stderrFile;
+        boolean stderrAppend;
 
-        RedirectInfo(List<String> parts, String stdoutFile, boolean stdoutAppend, String stderrFile) {
+        RedirectInfo(List<String> parts, String stdoutFile, boolean stdoutAppend, String stderrFile, boolean stderrAppend) {
             this.parts = parts;
             this.stdoutFile = stdoutFile;
             this.stdoutAppend = stdoutAppend;
             this.stderrFile = stderrFile;
+            this.stderrAppend = stderrAppend;
         }
     }
 
@@ -66,13 +68,11 @@ public class Main {
             } else if (ch == '>' && !inSingleQuotes && !inDoubleQuotes) {
                 if (tokenStarted) {
                     String token = current.toString();
-                    if (token.equals("1") || token.equals("2")) {
-                        if (i + 1 < input.length() && input.charAt(i + 1) == '>') {
-                            args.add(token + ">>");
-                            i++;
-                        } else {
-                            args.add(token + ">");
-                        }
+                    if ((token.equals("1") || token.equals("2")) && i + 1 < input.length() && input.charAt(i + 1) == '>') {
+                        args.add(token + ">>");
+                        i++;
+                    } else if (token.equals("1") || token.equals("2")) {
+                        args.add(token + ">");
                     } else {
                         args.add(token);
                         if (i + 1 < input.length() && input.charAt(i + 1) == '>') {
@@ -115,6 +115,7 @@ public class Main {
         String stdoutFile = null;
         boolean stdoutAppend = false;
         String stderrFile = null;
+        boolean stderrAppend = false;
 
         for (int i = 0; i < parts.size(); i++) {
             String token = parts.get(i);
@@ -132,13 +133,19 @@ public class Main {
             } else if (token.equals("2>")) {
                 if (i + 1 < parts.size()) {
                     stderrFile = parts.get(++i);
+                    stderrAppend = false;
+                }
+            } else if (token.equals("2>>")) {
+                if (i + 1 < parts.size()) {
+                    stderrFile = parts.get(++i);
+                    stderrAppend = true;
                 }
             } else {
                 commandParts.add(token);
             }
         }
 
-        return new RedirectInfo(commandParts, stdoutFile, stdoutAppend, stderrFile);
+        return new RedirectInfo(commandParts, stdoutFile, stdoutAppend, stderrFile, stderrAppend);
     }
 
     private static File findExecutable(String command) {
@@ -201,7 +208,11 @@ public class Main {
             }
 
             if (redirectInfo.stderrFile != null) {
-                createEmptyFile(redirectInfo.stderrFile);
+                if (redirectInfo.stderrAppend) {
+                    createEmptyFile(redirectInfo.stderrFile);
+                } else {
+                    createEmptyFile(redirectInfo.stderrFile);
+                }
             }
 
             if (command.equals("echo")) {
@@ -272,7 +283,7 @@ public class Main {
                 } else {
                     String output = "cd: " + arg + ": No such file or directory";
                     if (redirectInfo.stderrFile != null) {
-                        writeLineToFile(redirectInfo.stderrFile, output, false);
+                        writeLineToFile(redirectInfo.stderrFile, output, redirectInfo.stderrAppend);
                     } else {
                         System.out.println(output);
                     }
@@ -295,7 +306,11 @@ public class Main {
                     }
 
                     if (redirectInfo.stderrFile != null) {
-                        pb.redirectError(ProcessBuilder.Redirect.to(new File(redirectInfo.stderrFile)));
+                        if (redirectInfo.stderrAppend) {
+                            pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirectInfo.stderrFile)));
+                        } else {
+                            pb.redirectError(ProcessBuilder.Redirect.to(new File(redirectInfo.stderrFile)));
+                        }
                     } else {
                         pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                     }
@@ -305,7 +320,7 @@ public class Main {
                 } else {
                     String output = command + ": command not found";
                     if (redirectInfo.stderrFile != null) {
-                        writeLineToFile(redirectInfo.stderrFile, output, false);
+                        writeLineToFile(redirectInfo.stderrFile, output, redirectInfo.stderrAppend);
                     } else {
                         System.out.println(output);
                     }
