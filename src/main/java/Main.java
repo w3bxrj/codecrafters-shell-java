@@ -68,6 +68,7 @@ public class Main {
             } else if (ch == '>' && !inSingleQuotes && !inDoubleQuotes) {
                 if (tokenStarted) {
                     String token = current.toString();
+
                     if ((token.equals("1") || token.equals("2")) && i + 1 < input.length() && input.charAt(i + 1) == '>') {
                         args.add(token + ">>");
                         i++;
@@ -82,6 +83,7 @@ public class Main {
                             args.add(">");
                         }
                     }
+
                     current.setLength(0);
                     tokenStarted = false;
                 } else {
@@ -174,8 +176,8 @@ public class Main {
         }
     }
 
-    private static void createEmptyFile(String fileName) throws Exception {
-        try (FileOutputStream ignored = new FileOutputStream(fileName, false)) {
+    private static void createEmptyFile(String fileName, boolean append) throws Exception {
+        try (FileOutputStream ignored = new FileOutputStream(fileName, append)) {
         }
     }
 
@@ -205,14 +207,6 @@ public class Main {
 
             if (command.equals("exit")) {
                 break;
-            }
-
-            if (redirectInfo.stderrFile != null) {
-                if (redirectInfo.stderrAppend) {
-                    createEmptyFile(redirectInfo.stderrFile);
-                } else {
-                    createEmptyFile(redirectInfo.stderrFile);
-                }
             }
 
             if (command.equals("echo")) {
@@ -283,6 +277,7 @@ public class Main {
                 } else {
                     String output = "cd: " + arg + ": No such file or directory";
                     if (redirectInfo.stderrFile != null) {
+                        createEmptyFile(redirectInfo.stderrFile, redirectInfo.stderrAppend);
                         writeLineToFile(redirectInfo.stderrFile, output, redirectInfo.stderrAppend);
                     } else {
                         System.out.println(output);
