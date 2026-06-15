@@ -9,6 +9,21 @@ import java.util.Set;
 
 public class Main {
 
+    private static class JobInfo {
+
+        int jobNumber;
+        long pid;
+        String command;
+        String status;
+
+        JobInfo(int jobNumber, long pid, String command, String status) {
+            this.jobNumber = jobNumber;
+            this.pid = pid;
+            this.command = command;
+            this.status = status;
+        }
+    }
+
     private static class RedirectInfo {
 
         List<String> parts;
@@ -26,6 +41,9 @@ public class Main {
             this.stderrAppend = stderrAppend;
         }
     }
+
+    private static List<JobInfo> backgroundJobs = new ArrayList<>();
+    private static int nextJobNumber = 1;
 
     private static List<String> parseCommand(String input) {
         List<String> args = new ArrayList<>();
@@ -380,7 +398,9 @@ public class Main {
                     }
                 }
             } else if (command.equals("jobs")) {
-                // no output for now
+                for (JobInfo job : backgroundJobs) {
+                    System.out.println(String.format("[%d]+  %-24s%s &", job.jobNumber, job.status, job.command));
+                }
             } else {
                 File executable
                         = findExecutable(command);
@@ -442,7 +462,11 @@ public class Main {
                     Process process = pb.start();
 
                     if (background) {
-                        System.out.println("[1] " + process.pid());
+                        String commandStr = String.join(" ", parts);
+                        JobInfo job = new JobInfo(nextJobNumber, process.pid(), commandStr, "Running");
+                        backgroundJobs.add(job);
+                        System.out.println("[" + nextJobNumber + "] " + process.pid());
+                        nextJobNumber++;
                     } else {
                         process.waitFor();
                     }
