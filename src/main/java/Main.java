@@ -12,15 +12,13 @@ public class Main {
     private static class JobInfo {
 
         int jobNumber;
-        long pid;
+        Process process;
         String command;
-        String status;
 
-        JobInfo(int jobNumber, long pid, String command, String status) {
+        JobInfo(int jobNumber, Process process, String command) {
             this.jobNumber = jobNumber;
-            this.pid = pid;
+            this.process = process;
             this.command = command;
-            this.status = status;
         }
     }
 
@@ -399,27 +397,44 @@ public class Main {
                 }
             } else if (command.equals("jobs")) {
 
+                List<JobInfo> completedJobs = new ArrayList<>();
+
                 int size = backgroundJobs.size();
 
                 for (int i = 0; i < size; i++) {
                     JobInfo job = backgroundJobs.get(i);
 
-                    char marker = ' ';
+                    boolean running = job.process.isAlive();
 
+                    char marker = ' ';
                     if (i == size - 1) {
                         marker = '+';
                     } else if (i == size - 2) {
                         marker = '-';
                     }
 
-                    System.out.printf(
-                            "[%d]%c  %-24s%s &%n",
-                            job.jobNumber,
-                            marker,
-                            job.status,
-                            job.command
-                    );
+                    if (running) {
+                        System.out.printf(
+                                "[%d]%c  %-24s%s &%n",
+                                job.jobNumber,
+                                marker,
+                                "Running",
+                                job.command
+                        );
+                    } else {
+                        System.out.printf(
+                                "[%d]%c  %-24s%s%n",
+                                job.jobNumber,
+                                marker,
+                                "Done",
+                                job.command
+                        );
+
+                        completedJobs.add(job);
+                    }
                 }
+
+                backgroundJobs.removeAll(completedJobs);
             } else {
                 File executable
                         = findExecutable(command);
@@ -482,7 +497,12 @@ public class Main {
 
                     if (background) {
                         String commandStr = String.join(" ", parts);
-                        JobInfo job = new JobInfo(nextJobNumber, process.pid(), commandStr, "Running");
+
+                        JobInfo job = new JobInfo(
+                                nextJobNumber,
+                                process,
+                                commandStr
+                        );
                         backgroundJobs.add(job);
                         System.out.println("[" + nextJobNumber + "] " + process.pid());
                         nextJobNumber++;
