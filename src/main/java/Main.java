@@ -11,12 +11,23 @@ public class Main {
         StringBuilder current = new StringBuilder();
         boolean inSingleQuotes = false;
         boolean inDoubleQuotes = false;
+        boolean escaping = false;
         boolean tokenStarted = false;
 
         for (int i = 0; i < input.length(); i++) {
             char ch = input.charAt(i);
 
-            if (ch == '\'' && !inDoubleQuotes) {
+            if(escaping)
+            {
+                current.append(ch);
+                tokenStarted = true;
+                escaping = false;
+            }
+            else if (ch == '\\' && !inSingleQuotes && !inDoubleQuotes) {
+                escaping = true;
+                tokenStarted = true;
+            }
+            else if (ch == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
                 tokenStarted = true;
             } else if (ch == '"' && !inSingleQuotes) {
@@ -32,6 +43,11 @@ public class Main {
                 current.append(ch);
                 tokenStarted = true;
             }
+        }
+
+        if(escaping){
+            current.append('\\');
+            tokenStarted = true;
         }
 
         if (tokenStarted) {
