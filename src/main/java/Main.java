@@ -398,8 +398,27 @@ public class Main {
                     }
                 }
             } else if (command.equals("jobs")) {
-                for (JobInfo job : backgroundJobs) {
-                    System.out.println(String.format("[%d]+  %-24s%s &", job.jobNumber, job.status, job.command));
+
+                int size = backgroundJobs.size();
+
+                for (int i = 0; i < size; i++) {
+                    JobInfo job = backgroundJobs.get(i);
+
+                    char marker = ' ';
+
+                    if (i == size - 1) {
+                        marker = '+';
+                    } else if (i == size - 2) {
+                        marker = '-';
+                    }
+
+                    System.out.printf(
+                            "[%d]%c  %-24s%s &%n",
+                            job.jobNumber,
+                            marker,
+                            job.status,
+                            job.command
+                    );
                 }
             } else {
                 File executable
