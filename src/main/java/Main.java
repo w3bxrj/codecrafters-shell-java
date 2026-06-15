@@ -1,4 +1,3 @@
-
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,12 +19,10 @@ public class Main {
             if (ch == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
                 tokenStarted = true;
-            } 
-            else if(ch == '"' && !inSingleQuotes){
+            } else if (ch == '"' && !inSingleQuotes) {
                 inDoubleQuotes = !inDoubleQuotes;
                 tokenStarted = true;
-            }
-            else if (Character.isWhitespace(ch) && !inSingleQuotes) {
+            } else if (Character.isWhitespace(ch) && !inSingleQuotes && !inDoubleQuotes) {
                 if (tokenStarted) {
                     args.add(current.toString());
                     current.setLength(0);
