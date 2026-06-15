@@ -17,7 +17,8 @@ public class Main {
         String stderrFile;
         boolean stderrAppend;
 
-        RedirectInfo(List<String> parts, String stdoutFile, boolean stdoutAppend, String stderrFile, boolean stderrAppend) {
+        RedirectInfo(List<String> parts, String stdoutFile, boolean stdoutAppend,
+                String stderrFile, boolean stderrAppend) {
             this.parts = parts;
             this.stdoutFile = stdoutFile;
             this.stdoutAppend = stdoutAppend;
@@ -29,6 +30,7 @@ public class Main {
     private static List<String> parseCommand(String input) {
         List<String> args = new ArrayList<>();
         StringBuilder current = new StringBuilder();
+
         boolean inSingleQuotes = false;
         boolean inDoubleQuotes = false;
         boolean escaping = false;
@@ -69,13 +71,16 @@ public class Main {
                 if (tokenStarted) {
                     String token = current.toString();
 
-                    if ((token.equals("1") || token.equals("2")) && i + 1 < input.length() && input.charAt(i + 1) == '>') {
+                    if ((token.equals("1") || token.equals("2"))
+                            && i + 1 < input.length()
+                            && input.charAt(i + 1) == '>') {
                         args.add(token + ">>");
                         i++;
                     } else if (token.equals("1") || token.equals("2")) {
                         args.add(token + ">");
                     } else {
                         args.add(token);
+
                         if (i + 1 < input.length() && input.charAt(i + 1) == '>') {
                             args.add(">>");
                             i++;
@@ -114,8 +119,10 @@ public class Main {
 
     private static RedirectInfo extractRedirections(List<String> parts) {
         List<String> commandParts = new ArrayList<>();
+
         String stdoutFile = null;
         boolean stdoutAppend = false;
+
         String stderrFile = null;
         boolean stderrAppend = false;
 
@@ -147,7 +154,13 @@ public class Main {
             }
         }
 
-        return new RedirectInfo(commandParts, stdoutFile, stdoutAppend, stderrFile, stderrAppend);
+        return new RedirectInfo(
+                commandParts,
+                stdoutFile,
+                stdoutAppend,
+                stderrFile,
+                stderrAppend
+        );
     }
 
     private static File findExecutable(String command) {
@@ -170,29 +183,69 @@ public class Main {
         return null;
     }
 
-    private static void writeLineToFile(String fileName, String line, boolean append) throws Exception {
-        try (PrintWriter writer = new PrintWriter(new FileOutputStream(fileName, append))) {
+    private static void writeLineToFile(String fileName,
+            String line,
+            boolean append) throws Exception {
+        try (PrintWriter writer
+                = new PrintWriter(new FileOutputStream(fileName, append))) {
             writer.println(line);
+        }
+    }
+
+    private static void touchFile(String fileName,
+            boolean append) throws Exception {
+        try (FileOutputStream ignored
+                = new FileOutputStream(fileName, append)) {
+            // create/truncate file only
         }
     }
 
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
-        Set<String> builtins = Set.of("exit", "echo", "type", "pwd", "cd");
-        File currentDir = new File(System.getProperty("user.dir")).getAbsoluteFile();
+
+        Set<String> builtins = Set.of(
+                "exit",
+                "echo",
+                "type",
+                "pwd",
+                "cd"
+        );
+
+        File currentDir
+                = new File(System.getProperty("user.dir"))
+                        .getAbsoluteFile();
 
         while (true) {
             System.out.print("$ ");
 
             String cmd = sc.nextLine();
+
             List<String> parts = parseCommand(cmd);
 
             if (parts.isEmpty()) {
                 continue;
             }
 
-            RedirectInfo redirectInfo = extractRedirections(parts);
+            RedirectInfo redirectInfo
+                    = extractRedirections(parts);
+
             parts = redirectInfo.parts;
+
+            // IMPORTANT:
+            // Shell opens redirection files before executing command.
+            if (redirectInfo.stdoutFile != null) {
+                touchFile(
+                        redirectInfo.stdoutFile,
+                        redirectInfo.stdoutAppend
+                );
+            }
+
+            if (redirectInfo.stderrFile != null) {
+                touchFile(
+                        redirectInfo.stderrFile,
+                        redirectInfo.stderrAppend
+                );
+            }
 
             if (parts.isEmpty()) {
                 continue;
@@ -205,18 +258,29 @@ public class Main {
             }
 
             if (command.equals("echo")) {
-                String output = String.join(" ", parts.subList(1, parts.size()));
+                String output
+                        = String.join(" ",
+                                parts.subList(1, parts.size()));
 
                 if (redirectInfo.stdoutFile != null) {
-                    writeLineToFile(redirectInfo.stdoutFile, output, redirectInfo.stdoutAppend);
+                    writeLineToFile(
+                            redirectInfo.stdoutFile,
+                            output,
+                            redirectInfo.stdoutAppend
+                    );
                 } else {
                     System.out.println(output);
                 }
             } else if (command.equals("type")) {
                 if (parts.size() < 2) {
                     String output = "type: not found";
+
                     if (redirectInfo.stdoutFile != null) {
-                        writeLineToFile(redirectInfo.stdoutFile, output, redirectInfo.stdoutAppend);
+                        writeLineToFile(
+                                redirectInfo.stdoutFile,
+                                output,
+                                redirectInfo.stdoutAppend
+                        );
                     } else {
                         System.out.println(output);
                     }
@@ -227,89 +291,156 @@ public class Main {
                     if (builtins.contains(arg)) {
                         output = arg + " is a shell builtin";
                     } else {
-                        File executable = findExecutable(arg);
+                        File executable
+                                = findExecutable(arg);
 
                         if (executable != null) {
-                            output = arg + " is " + executable.getAbsolutePath();
+                            output = arg + " is "
+                                    + executable.getAbsolutePath();
                         } else {
                             output = arg + ": not found";
                         }
                     }
 
                     if (redirectInfo.stdoutFile != null) {
-                        writeLineToFile(redirectInfo.stdoutFile, output, redirectInfo.stdoutAppend);
+                        writeLineToFile(
+                                redirectInfo.stdoutFile,
+                                output,
+                                redirectInfo.stdoutAppend
+                        );
                     } else {
                         System.out.println(output);
                     }
                 }
             } else if (command.equals("pwd")) {
-                String output = currentDir.getAbsolutePath();
+                String output
+                        = currentDir.getAbsolutePath();
+
                 if (redirectInfo.stdoutFile != null) {
-                    writeLineToFile(redirectInfo.stdoutFile, output, redirectInfo.stdoutAppend);
+                    writeLineToFile(
+                            redirectInfo.stdoutFile,
+                            output,
+                            redirectInfo.stdoutAppend
+                    );
                 } else {
                     System.out.println(output);
                 }
             } else if (command.equals("cd")) {
-                String arg = parts.size() > 1 ? parts.get(1) : "";
+                String arg
+                        = parts.size() > 1 ? parts.get(1) : "";
 
                 File target;
 
                 if (arg.equals("~")) {
-                    String home = System.getenv("HOME");
-                    target = home != null ? new File(home) : new File("null");
+                    String home
+                            = System.getenv("HOME");
+
+                    target = home != null
+                            ? new File(home)
+                            : new File("null");
                 } else {
                     target = new File(arg);
 
                     if (!target.isAbsolute()) {
-                        target = new File(currentDir, arg);
+                        target
+                                = new File(currentDir, arg);
                     }
                 }
 
-                target = target.toPath().normalize().toAbsolutePath().toFile();
+                target
+                        = target.toPath()
+                                .normalize()
+                                .toAbsolutePath()
+                                .toFile();
 
-                if (target.exists() && target.isDirectory()) {
+                if (target.exists()
+                        && target.isDirectory()) {
                     currentDir = target;
                 } else {
-                    String output = "cd: " + arg + ": No such file or directory";
+                    String output
+                            = "cd: " + arg
+                            + ": No such file or directory";
+
                     if (redirectInfo.stderrFile != null) {
-                        writeLineToFile(redirectInfo.stderrFile, output, redirectInfo.stderrAppend);
+                        writeLineToFile(
+                                redirectInfo.stderrFile,
+                                output,
+                                redirectInfo.stderrAppend
+                        );
                     } else {
                         System.out.println(output);
                     }
                 }
             } else {
-                File executable = findExecutable(command);
+                File executable
+                        = findExecutable(command);
 
                 if (executable != null) {
-                    ProcessBuilder pb = new ProcessBuilder(parts);
+                    ProcessBuilder pb
+                            = new ProcessBuilder(parts);
+
                     pb.directory(currentDir);
 
                     if (redirectInfo.stdoutFile != null) {
                         if (redirectInfo.stdoutAppend) {
-                            pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(redirectInfo.stdoutFile)));
+                            pb.redirectOutput(
+                                    ProcessBuilder.Redirect.appendTo(
+                                            new File(
+                                                    redirectInfo.stdoutFile
+                                            )
+                                    )
+                            );
                         } else {
-                            pb.redirectOutput(ProcessBuilder.Redirect.to(new File(redirectInfo.stdoutFile)));
+                            pb.redirectOutput(
+                                    ProcessBuilder.Redirect.to(
+                                            new File(
+                                                    redirectInfo.stdoutFile
+                                            )
+                                    )
+                            );
                         }
                     } else {
-                        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        pb.redirectOutput(
+                                ProcessBuilder.Redirect.INHERIT
+                        );
                     }
 
                     if (redirectInfo.stderrFile != null) {
                         if (redirectInfo.stderrAppend) {
-                            pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirectInfo.stderrFile)));
+                            pb.redirectError(
+                                    ProcessBuilder.Redirect.appendTo(
+                                            new File(
+                                                    redirectInfo.stderrFile
+                                            )
+                                    )
+                            );
                         } else {
-                            pb.redirectError(ProcessBuilder.Redirect.to(new File(redirectInfo.stderrFile)));
+                            pb.redirectError(
+                                    ProcessBuilder.Redirect.to(
+                                            new File(
+                                                    redirectInfo.stderrFile
+                                            )
+                                    )
+                            );
                         }
                     } else {
-                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        pb.redirectError(
+                                ProcessBuilder.Redirect.INHERIT
+                        );
                     }
 
                     Process process = pb.start();
                     process.waitFor();
                 } else {
-                    String output = command + ": command not found";
+                    String output
+                            = command + ": command not found";
+
                     if (redirectInfo.stderrFile != null) {
-                        writeLineToFile(redirectInfo.stderrFile, output, redirectInfo.stderrAppend);
+                        writeLineToFile(
+                                redirectInfo.stderrFile,
+                                output,
+                                redirectInfo.stderrAppend
+                        );
                     } else {
                         System.out.println(output);
                     }
