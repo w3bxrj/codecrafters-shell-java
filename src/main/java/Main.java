@@ -305,6 +305,67 @@ public class Main {
         }
     }
 
+    private static String displayCommandWithoutTrailingAmpersand(String command) {
+        if (command.endsWith(" &")) {
+            return command.substring(0, command.length() - 2);
+        }
+        return command;
+    }
+
+    private static void reapCompletedJobs() {
+        List<JobInfo> completedJobs = new ArrayList<>();
+
+        int size = backgroundJobs.size();
+
+        for (int i = 0; i < size; i++) {
+            JobInfo job = backgroundJobs.get(i);
+
+            if (!job.process.isAlive()) {
+                char marker = ' ';
+                if (i == size - 1) {
+                    marker = '+';
+                } else if (i == size - 2) {
+                    marker = '-';
+                }
+
+                System.out.printf(
+                        "[%d]%c  %-24s%s%n",
+                        job.jobNumber,
+                        marker,
+                        "Done",
+                        displayCommandWithoutTrailingAmpersand(job.command)
+                );
+
+                completedJobs.add(job);
+            }
+        }
+
+        backgroundJobs.removeAll(completedJobs);
+    }
+
+    private static void printJobs() {
+        int size = backgroundJobs.size();
+
+        for (int i = 0; i < size; i++) {
+            JobInfo job = backgroundJobs.get(i);
+
+            char marker = ' ';
+            if (i == size - 1) {
+                marker = '+';
+            } else if (i == size - 2) {
+                marker = '-';
+            }
+
+            System.out.printf(
+                    "[%d]%c  %-24s%s%n",
+                    job.jobNumber,
+                    marker,
+                    "Running",
+                    job.command
+            );
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
 
@@ -322,6 +383,8 @@ public class Main {
                         .getAbsoluteFile();
 
         while (true) {
+            reapCompletedJobs();
+
             System.out.print("$ ");
             System.out.flush();
 
@@ -499,45 +562,8 @@ public class Main {
                     }
                 }
             } else if (command.equals("jobs")) {
-
-                List<JobInfo> completedJobs = new ArrayList<>();
-
-                int size = backgroundJobs.size();
-
-                for (int i = 0; i < size; i++) {
-                    JobInfo job = backgroundJobs.get(i);
-
-                    boolean running = job.process.isAlive();
-
-                    char marker = ' ';
-                    if (i == size - 1) {
-                        marker = '+';
-                    } else if (i == size - 2) {
-                        marker = '-';
-                    }
-
-                    if (running) {
-                        System.out.printf(
-                                "[%d]%c  %-24s%s &%n",
-                                job.jobNumber,
-                                marker,
-                                "Running",
-                                job.command
-                        );
-                    } else {
-                        System.out.printf(
-                                "[%d]%c  %-24s%s%n",
-                                job.jobNumber,
-                                marker,
-                                "Done",
-                                job.command
-                        );
-
-                        completedJobs.add(job);
-                    }
-                }
-
-                backgroundJobs.removeAll(completedJobs);
+                reapCompletedJobs();
+                printJobs();
             } else {
                 File executable
                         = findExecutable(command);
@@ -599,7 +625,7 @@ public class Main {
                     Process process = pb.start();
 
                     if (background) {
-                        String commandStr = String.join(" ", parts);
+                        String commandStr = String.join(" ", parts) + " &";
 
                         JobInfo job = new JobInfo(
                                 nextJobNumber,
