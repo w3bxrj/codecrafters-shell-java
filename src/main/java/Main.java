@@ -1,6 +1,9 @@
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
@@ -83,6 +86,13 @@ public class Main {
                     current.setLength(0);
                     tokenStarted = false;
                 }
+            } else if (ch == '|' && !inSingleQuotes && !inDoubleQuotes) {
+                if (tokenStarted) {
+                    args.add(current.toString());
+                    current.setLength(0);
+                    tokenStarted = false;
+                }
+                args.add("|");
             } else if (ch == '>' && !inSingleQuotes && !inDoubleQuotes) {
                 if (tokenStarted) {
                     String token = current.toString();
@@ -216,6 +226,85 @@ public class Main {
         }
     }
 
+    private static List<List<String>> splitPipelineParts(List<String> parts) {
+        List<List<String>> segments = new ArrayList<>();
+        List<String> current = new ArrayList<>();
+
+        for (String token : parts) {
+            if (token.equals("|")) {
+                segments.add(current);
+                current = new ArrayList<>();
+            } else {
+                current.add(token);
+            }
+        }
+
+        segments.add(current);
+        return segments;
+    }
+
+    private static void runPipeline(List<List<String>> segments, File currentDir)
+            throws Exception {
+        if (segments.size() < 2) {
+            return;
+        }
+
+        for (List<String> segment : segments) {
+            if (segment.isEmpty()) {
+                System.out.println("command not found");
+                return;
+            }
+
+            if (findExecutable(segment.get(0)) == null) {
+                System.out.println(segment.get(0) + ": command not found");
+                return;
+            }
+        }
+
+        List<Process> processes = new ArrayList<>();
+        List<Thread> pumpThreads = new ArrayList<>();
+
+        for (int i = 0; i < segments.size(); i++) {
+            List<String> segment = segments.get(i);
+
+            ProcessBuilder pb = new ProcessBuilder(segment);
+            pb.directory(currentDir);
+            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+            if (i == segments.size() - 1) {
+                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            } else {
+                pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
+            }
+
+            Process process = pb.start();
+            processes.add(process);
+        }
+
+        for (int i = 0; i < processes.size() - 1; i++) {
+            Process left = processes.get(i);
+            Process right = processes.get(i + 1);
+
+            Thread pumpThread = new Thread(() -> {
+                try (InputStream in = left.getInputStream(); OutputStream out = right.getOutputStream()) {
+                    in.transferTo(out);
+                } catch (IOException ignored) {
+                }
+            });
+
+            pumpThread.start();
+            pumpThreads.add(pumpThread);
+        }
+
+        for (Process process : processes) {
+            process.waitFor();
+        }
+
+        for (Thread t : pumpThreads) {
+            t.join();
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
 
@@ -244,15 +333,29 @@ public class Main {
                 continue;
             }
 
+            boolean background = false;
+            if (!parts.isEmpty() && parts.get(parts.size() - 1).equals("&")) {
+                background = true;
+                parts = new ArrayList<>(parts.subList(0, parts.size() - 1));
+            }
+
+            if (parts.isEmpty()) {
+                continue;
+            }
+
+            if (parts.contains("|")) {
+                List<List<String>> pipelineSegments = splitPipelineParts(parts);
+                runPipeline(pipelineSegments, currentDir);
+                continue;
+            }
+
             RedirectInfo redirectInfo
                     = extractRedirections(parts);
 
             parts = redirectInfo.parts;
 
-            boolean background = false;
-            if (!parts.isEmpty() && parts.get(parts.size() - 1).equals("&")) {
-                background = true;
-                parts = new ArrayList<>(parts.subList(0, parts.size() - 1));
+            if (parts.isEmpty()) {
+                continue;
             }
 
             // IMPORTANT:
