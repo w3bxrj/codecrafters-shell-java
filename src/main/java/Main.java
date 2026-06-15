@@ -1,3 +1,4 @@
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,17 +18,28 @@ public class Main {
         for (int i = 0; i < input.length(); i++) {
             char ch = input.charAt(i);
 
-            if(escaping)
-            {
-                current.append(ch);
+            if (escaping) {
+                if (inDoubleQuotes) {
+                    if (ch == '"' || ch == '\\') {
+                        current.append(ch);
+                    } else {
+                        current.append('\\');
+                        current.append(ch);
+                    }
+                } else {
+                    current.append(ch);
+                }
                 tokenStarted = true;
                 escaping = false;
-            }
-            else if (ch == '\\' && !inSingleQuotes && !inDoubleQuotes) {
-                escaping = true;
-                tokenStarted = true;
-            }
-            else if (ch == '\'' && !inDoubleQuotes) {
+            } else if (ch == '\\' && !inSingleQuotes) {
+                if (inDoubleQuotes) {
+                    escaping = true;
+                    tokenStarted = true;
+                } else {
+                    escaping = true;
+                    tokenStarted = true;
+                }
+            } else if (ch == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
                 tokenStarted = true;
             } else if (ch == '"' && !inSingleQuotes) {
@@ -45,7 +57,7 @@ public class Main {
             }
         }
 
-        if(escaping){
+        if (escaping) {
             current.append('\\');
             tokenStarted = true;
         }
