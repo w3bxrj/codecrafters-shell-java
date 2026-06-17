@@ -286,7 +286,12 @@ public class Main {
 
             Thread pumpThread = new Thread(() -> {
                 try (InputStream in = left.getInputStream(); OutputStream out = right.getOutputStream()) {
-                    in.transferTo(out);
+                    byte[] buffer = new byte[4096];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                        out.flush();
+                    }
                 } catch (IOException ignored) {
                 }
             });
