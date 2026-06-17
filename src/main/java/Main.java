@@ -359,7 +359,7 @@ public class Main {
             }
 
             System.out.printf(
-                    "[%d]%c  %-24s%s%n",
+                    "[%d]%c  %24s%s%n",
                     job.jobNumber,
                     marker,
                     "Running",
