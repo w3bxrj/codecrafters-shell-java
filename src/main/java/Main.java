@@ -312,44 +312,13 @@ public class Main {
         return command;
     }
 
-    private static void reapCompletedJobs(boolean printDone) {
-        List<JobInfo> completedJobs = new ArrayList<>();
-
-        for (JobInfo job : backgroundJobs) {
-            if (!job.process.isAlive()) {
-                completedJobs.add(job);
-            }
-        }
-
-        if (printDone) {
-            for (int i = 0; i < completedJobs.size(); i++) {
-                JobInfo job = completedJobs.get(i);
-
-                char marker = ' ';
-                if (i == completedJobs.size() - 1) {
-                    marker = '+';
-                } else if (i == completedJobs.size() - 2) {
-                    marker = '-';
-                }
-
-                System.out.printf(
-                        "[%d]%c  %-24s%s%n",
-                        job.jobNumber,
-                        marker,
-                        "Done",
-                        displayCommandWithoutTrailingAmpersand(job.command)
-                );
-            }
-        }
-
-        backgroundJobs.removeAll(completedJobs);
-    }
-
-    private static void printJobs() {
+    private static void checkAndPrintJobs(boolean printAll) {
         int size = backgroundJobs.size();
+        List<JobInfo> toRemove = new ArrayList<>();
 
         for (int i = 0; i < size; i++) {
             JobInfo job = backgroundJobs.get(i);
+            boolean isAlive = job.process.isAlive();
 
             char marker = ' ';
             if (i == size - 1) {
@@ -358,14 +327,27 @@ public class Main {
                 marker = '-';
             }
 
-            System.out.printf(
-                    "[%d]%c  %-24s%s%n",
-                    job.jobNumber,
-                    marker,
-                    "Running",
-                    job.command
-            );
+            if (!isAlive) {
+                System.out.printf(
+                        "[%d]%c  %-24s%s%n",
+                        job.jobNumber,
+                        marker,
+                        "Done",
+                        displayCommandWithoutTrailingAmpersand(job.command)
+                );
+                toRemove.add(job);
+            } else if (printAll) {
+                System.out.printf(
+                        "[%d]%c  %-24s%s%n",
+                        job.jobNumber,
+                        marker,
+                        "Running",
+                        job.command
+                );
+            }
         }
+
+        backgroundJobs.removeAll(toRemove);
     }
 
     public static void main(String[] args) throws Exception {
@@ -385,7 +367,7 @@ public class Main {
                         .getAbsoluteFile();
 
         while (true) {
-            reapCompletedJobs(true);
+            checkAndPrintJobs(false);
 
             System.out.print("$ ");
             System.out.flush();
@@ -562,8 +544,7 @@ public class Main {
                     }
                 }
             } else if (command.equals("jobs")) {
-                reapCompletedJobs(false);
-                printJobs();
+                checkAndPrintJobs(true);
             } else {
                 File executable
                         = findExecutable(command);
