@@ -369,8 +369,10 @@ public class Main {
                         } catch (IOException ignored) {}
                     }
                     try {
-                        byte[] discard = new byte[4096];
-                        while (this.stdinIn.read(discard) != -1) {}
+                        this.stdinIn.close();
+                    } catch (IOException ignored) {}
+                    try {
+                        this.stdinOut.close();
                     } catch (IOException ignored) {}
                 }
             });
