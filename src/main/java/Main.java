@@ -312,7 +312,7 @@ public class Main {
         return command;
     }
 
-    private static void reapCompletedJobs() {
+    private static void reapCompletedJobs(boolean printDone) {
         List<JobInfo> completedJobs = new ArrayList<>();
 
         for (JobInfo job : backgroundJobs) {
@@ -321,25 +321,25 @@ public class Main {
             }
         }
 
-        int completedCount = completedJobs.size();
+        if (printDone) {
+            for (int i = 0; i < completedJobs.size(); i++) {
+                JobInfo job = completedJobs.get(i);
 
-        for (int i = 0; i < completedCount; i++) {
-            JobInfo job = completedJobs.get(i);
+                char marker = ' ';
+                if (i == completedJobs.size() - 1) {
+                    marker = '+';
+                } else if (i == completedJobs.size() - 2) {
+                    marker = '-';
+                }
 
-            char marker = ' ';
-            if (i == completedCount - 1) {
-                marker = '+';
-            } else if (i == completedCount - 2) {
-                marker = '-';
+                System.out.printf(
+                        "[%d]%c  %-24s%s%n",
+                        job.jobNumber,
+                        marker,
+                        "Done",
+                        displayCommandWithoutTrailingAmpersand(job.command)
+                );
             }
-
-            System.out.printf(
-                    "[%d]%c  %-24s%s%n",
-                    job.jobNumber,
-                    marker,
-                    "Done",
-                    displayCommandWithoutTrailingAmpersand(job.command)
-            );
         }
 
         backgroundJobs.removeAll(completedJobs);
@@ -385,7 +385,7 @@ public class Main {
                         .getAbsoluteFile();
 
         while (true) {
-            reapCompletedJobs();
+            reapCompletedJobs(true);
 
             System.out.print("$ ");
             System.out.flush();
@@ -399,7 +399,7 @@ public class Main {
             }
 
             boolean background = false;
-            if (!parts.isEmpty() && parts.get(parts.size() - 1).equals("&")) {
+            if (parts.get(parts.size() - 1).equals("&")) {
                 background = true;
                 parts = new ArrayList<>(parts.subList(0, parts.size() - 1));
             }
@@ -423,8 +423,6 @@ public class Main {
                 continue;
             }
 
-            // IMPORTANT:
-            // Shell opens redirection files before executing command.
             if (redirectInfo.stdoutFile != null) {
                 touchFile(
                         redirectInfo.stdoutFile,
@@ -564,7 +562,7 @@ public class Main {
                     }
                 }
             } else if (command.equals("jobs")) {
-                reapCompletedJobs();
+                reapCompletedJobs(false);
                 printJobs();
             } else {
                 File executable
