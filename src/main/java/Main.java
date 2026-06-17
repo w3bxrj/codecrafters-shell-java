@@ -315,29 +315,31 @@ public class Main {
     private static void reapCompletedJobs() {
         List<JobInfo> completedJobs = new ArrayList<>();
 
-        int size = backgroundJobs.size();
-
-        for (int i = 0; i < size; i++) {
-            JobInfo job = backgroundJobs.get(i);
-
+        for (JobInfo job : backgroundJobs) {
             if (!job.process.isAlive()) {
-                char marker = ' ';
-                if (i == size - 1) {
-                    marker = '+';
-                } else if (i == size - 2) {
-                    marker = '-';
-                }
-
-                System.out.printf(
-                        "[%d]%c  %-24s%s%n",
-                        job.jobNumber,
-                        marker,
-                        "Done",
-                        displayCommandWithoutTrailingAmpersand(job.command)
-                );
-
                 completedJobs.add(job);
             }
+        }
+
+        int completedCount = completedJobs.size();
+
+        for (int i = 0; i < completedCount; i++) {
+            JobInfo job = completedJobs.get(i);
+
+            char marker = ' ';
+            if (i == completedCount - 1) {
+                marker = '+';
+            } else if (i == completedCount - 2) {
+                marker = '-';
+            }
+
+            System.out.printf(
+                    "[%d]%c  %-24s%s%n",
+                    job.jobNumber,
+                    marker,
+                    "Done",
+                    displayCommandWithoutTrailingAmpersand(job.command)
+            );
         }
 
         backgroundJobs.removeAll(completedJobs);
