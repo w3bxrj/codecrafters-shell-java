@@ -515,6 +515,9 @@ public class Main {
                         .getAbsoluteFile();
 
         while (true) {
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException ignored) {}
             checkAndPrintJobs(System.out, false);
 
             System.out.print("$ ");
