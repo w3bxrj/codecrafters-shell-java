@@ -44,7 +44,6 @@ public class Main {
     }
 
     private static List<JobInfo> backgroundJobs = new ArrayList<>();
-    private static int nextJobNumber = 1;
 
     private static List<String> parseCommand(String input) {
         List<String> args = new ArrayList<>();
@@ -350,6 +349,23 @@ public class Main {
         backgroundJobs.removeAll(toRemove);
     }
 
+    private static int getNextJobNumber() {
+        int candidate = 1;
+        while (true) {
+            boolean found = false;
+            for (JobInfo job : backgroundJobs) {
+                if (job.jobNumber == candidate) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                return candidate;
+            }
+            candidate++;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
 
@@ -607,15 +623,15 @@ public class Main {
 
                     if (background) {
                         String commandStr = String.join(" ", parts) + " &";
+                        int jobNo = getNextJobNumber();
 
                         JobInfo job = new JobInfo(
-                                nextJobNumber,
+                                jobNo,
                                 process,
                                 commandStr
                         );
                         backgroundJobs.add(job);
-                        System.out.println("[" + nextJobNumber + "] " + process.pid());
-                        nextJobNumber++;
+                        System.out.println("[" + jobNo + "] " + process.pid());
                     } else {
                         process.waitFor();
                     }
